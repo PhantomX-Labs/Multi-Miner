@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PHX Cloud Worker</title>
+<style>
+  :root {
+    --bg: #070b18;
+    --panel: rgba(18, 26, 48, 0.82);
+    --panel-2: rgba(26, 36, 64, 0.75);
+    --line: rgba(120, 160, 255, 0.16);
+    --text: #e8eefc;
+    --muted: #93a4c8;
+    --cyan: #35e0d0;
+    --violet: #8b6cff;
+    --green: #4ddb8b;
+    --amber: #ffcc66;
+    --red: #ff6b7d;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    color: var(--text);
+    font: 14px/1.5 Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    background:
+      radial-gradient(1000px 500px at 12% -10%, rgba(92, 76, 255, 0.28), transparent 60%),
+      radial-gradient(900px 500px at 95% 0%, rgba(24, 190, 190, 0.20), transparent 55%),
+      linear-gradient(160deg, #070b18 0%, #0b1124 55%, #070b18 100%);
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 28px 18px 48px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  .brand { display: flex; align-items: center; gap: 14px; }
+  .logo {
+    width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center;
+    font-size: 24px; background: linear-gradient(145deg, var(--violet), var(--cyan));
+    box-shadow: 0 0 28px rgba(90, 120, 255, 0.35);
+  }
+  h1 { margin: 0; font-size: 22px; letter-spacing: 0.2px; }
+  .sub { color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .badges { display: flex; gap: 8px; flex-wrap: wrap; }
+  .badge {
+    border: 1px solid var(--line); border-radius: 999px; padding: 6px 11px;
+    font-size: 11px; color: var(--muted); background: rgba(12, 18, 34, 0.6);
+  }
+  .badge.live { color: var(--green); border-color: rgba(77, 219, 139, 0.35); }
+  .badge.warn { color: var(--amber); border-color: rgba(255, 204, 102, 0.35); }
+
+  .grid { display: grid; grid-template-columns: 300px 1fr; gap: 18px; margin-top: 24px; }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 18px;
+    padding: 18px; backdrop-filter: blur(14px);
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.28);
+  }
+  .card h2 { margin: 0 0 14px; font-size: 13px; text-transform: uppercase; letter-spacing: 1.3px; color: var(--muted); }
+  label { display: block; margin: 12px 0 5px; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; }
+  input {
+    width: 100%; padding: 10px 11px; color: var(--text); background: rgba(7, 11, 24, 0.75);
+    border: 1px solid var(--line); border-radius: 10px; outline: none; font: inherit;
+  }
+  input:focus { border-color: var(--violet); box-shadow: 0 0 0 3px rgba(139, 108, 255, 0.15); }
+  .hint { color: var(--muted); font-size: 11px; margin-top: 5px; }
+  .row { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+  button {
+    flex: 1; min-width: 92px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line);
+    background: linear-gradient(145deg, rgba(139,108,255,.22), rgba(53,224,208,.14));
+    color: var(--text); font: inherit; cursor: pointer; transition: .15s ease;
+  }
+  button:hover { border-color: var(--cyan); transform: translateY(-1px); }
+  button:disabled { opacity: .42; cursor: not-allowed; transform: none; }
+  button.danger { background: rgba(255, 107, 125, 0.14); border-color: rgba(255, 107, 125, .35); }
+
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  @media (max-width: 980px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+  .stat {
+    background: var(--panel-2); border: 1px solid var(--line); border-radius: 14px; padding: 14px;
+    position: relative; overflow: hidden;
+  }
+  .stat::after {
+    content: ""; position: absolute; inset: auto -30% -70% auto; width: 120px; height: 120px;
+    background: radial-gradient(circle, rgba(53,224,208,.16), transparent 65%);
+  }
+  .stat .k { font-size: 10px; text-transform: uppercase; letter-spacing: 1.2px; color: var(--muted); }
+  .stat .v { font-size: 25px; font-weight: 650; margin-top: 5px; font-variant-numeric: tabular-nums; }
+  .stat .u { font-size: 11px; color: var(--muted); }
+  .accent-cyan .v { color: var(--cyan); }
+  .accent-violet .v { color: #b39cff; }
+  .accent-green .v { color: var(--green); }
+  .accent-amber .v { color: var(--amber); }
+
+  .bar { height: 7px; border-radius: 99px; background: rgba(255,255,255,.07); margin-top: 10px; overflow: hidden; }
+  .bar > i { display: block; height: 100%; width: 0%; background: linear-gradient(90deg, var(--violet), var(--cyan)); transition: width .4s ease; }
+
+  .section-title { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .section-title h2 { margin: 0; }
+  .log {
+    height: 260px; overflow: auto; background: rgba(4, 8, 18, 0.78); border: 1px solid var(--line);
+    border-radius: 12px; padding: 12px; font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    color: #c9d8f5; white-space: pre-wrap; word-break: break-word;
+  }
+  .log .ok { color: var(--green); }
+  .log .warn { color: var(--amber); }
+  .log .err { color: var(--red); }
+  .note {
+    margin-top: 16px; padding: 12px 14px; border-radius: 12px; font-size: 12px; color: var(--muted);
+    background: rgba(255, 204, 102, 0.07); border: 1px solid rgba(255, 204, 102, 0.22);
+  }
+  .foot { margin-top: 18px; text-align: center; color: var(--muted); font-size: 11px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="logo">☁</div>
+      <div>
+        <h1>PHX Cloud Worker</h1>
+        <div class="sub">PhantomX Proof-of-Internet worker dashboard</div>
+      </div>
+    </div>
+    <div class="badges">
+      <span class="badge" id="modeBadge">Detecting mode...</span>
+      <span class="badge warn">Local worker, not a hosted mining service</span>
+      <span class="badge">No verifier attestation</span>
+    </div>
+  </header>
+
+  <div class="grid">
+    <div class="card">
+      <h2>Worker settings</h2>
+      <label for="apiBase">API base</label>
+      <input id="apiBase" placeholder="Leave empty for same origin">
+      <div class="hint">Empty = same origin (gateway). You can also enter http://router-ip:8080 to use a router gateway.</div>
+
+      <label for="poolDomain">Pool domain</label>
+      <input id="poolDomain" value="127.0.0.1:3000">
+      <div class="hint">One field: host and optional port. Scheme is optional.</div>
+
+      <label for="workerName">Worker name</label>
+      <input id="workerName" value="browser-worker-01">
+
+      <label for="payout">Payout address (bech32m)</label>
+      <input id="payout" placeholder="phx1...">
+
+      <label for="bwLimit">Bandwidth limit (kbps, 0 = unlimited)</label>
+      <input id="bwLimit" type="number" min="0" value="0">
+
+      <div class="row">
+        <button id="startBtn">Start</button>
+        <button id="stopBtn" class="danger" disabled>Stop</button>
+      </div>
+      <div class="row">
+        <button id="probeBtn">Probe now</button>
+        <button id="speedBtn">Speed test</button>
+      </div>
+      <div class="hint" id="saveHint">Settings are stored in this browser only. In gateway mode, the router/NAS owns the worker configuration.</div>
+    </div>
+
+    <div>
+      <div class="stats">
+        <div class="stat accent-green">
+          <div class="k">Worker status</div>
+          <div class="v" id="statusVal">Idle</div>
+          <div class="u" id="workerVal">no worker id</div>
+        </div>
+        <div class="stat accent-violet">
+          <div class="k">Pending units</div>
+          <div class="v" id="unitsVal">0</div>
+          <div class="u" id="probesVal">0 probes</div>
+        </div>
+        <div class="stat accent-cyan">
+          <div class="k">Download</div>
+          <div class="v" id="downVal">0</div>
+          <div class="u">kbps, local estimate</div>
+        </div>
+        <div class="stat accent-amber">
+          <div class="k">Upload</div>
+          <div class="v" id="upVal">0</div>
+          <div class="u">kbps, local estimate</div>
+        </div>
+        <div class="stat accent-violet">
+          <div class="k">PoI Power</div>
+          <div class="v" id="poiPowerVal">Not Available</div>
+          <div class="u" id="poiPowerNote">fresh pool-observed sample</div>
+        </div>
+        <div class="stat accent-cyan">
+          <div class="k">Current Effort</div>
+          <div class="v" id="effortVal">Not Available</div>
+          <div class="u" id="effortNote">finalized pool blocks only</div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:14px">
+        <div class="section-title">
+          <h2>Epoch progress</h2>
+          <span class="badge" id="epochVal">epoch 0</span>
+        </div>
+        <div class="bar"><i id="epochBar"></i></div>
+        <div class="hint">Pool accounting epoch is 600 seconds. Submission is informational only.</div>
+      </div>
+
+      <div class="card" style="margin-top:14px">
+        <div class="section-title">
+          <h2>Live console</h2>
+          <button id="clearBtn" style="flex:0 0 auto;min-width:0;padding:6px 10px">Clear</button>
+        </div>
+        <div class="log" id="log"></div>
+      </div>
+
+      <div class="note">
+        This dashboard reports local, self-observed network activity. It cannot create
+        consensus-valid PhantomX PoI evidence, cannot sign attestations, and does not
+        guarantee rewards. Browser tabs may be throttled while hidden; keep the page
+        visible or use the router/NAS gateway for continuous operation.
+      </div>
+    </div>
+  </div>
+
+  <div class="foot">PhantomX peripheral client • English UI • No external libraries</div>
+</div>
+
+<script>
+"use strict";
+
+const K = new Uint32Array([
+  0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+  0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+  0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+  0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+  0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+  0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+  0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+  0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+]);
+
+function sha256Hex(message) {
+  const msg = new TextEncoder().encode(message);
+  const bitLen = msg.length * 8;
+  const total = (((msg.length + 1 + 8 + 63) >>> 6) << 6);
+  const data = new Uint8Array(total);
+  data.set(msg);
+  data[msg.length] = 0x80;
+  const dv = new DataView(data.buffer);
+  dv.setUint32(total - 8, Math.floor(bitLen / 4294967296), false);
+  dv.setUint32(total - 4, bitLen >>> 0, false);
+  const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+  let h0=0x6a09e667,h1=0xbb67ae85,h2=0x3c6ef372,h3=0xa54ff53a,
+      h4=0x510e527f,h5=0x9b05688c,h6=0x1f83d9ab,h7=0x5be0cd19;
+  const w = new Uint32Array(64);
+  for (let off=0; off<total; off+=64) {
+    for (let i=0;i<16;i++) w[i]=dv.getUint32(off+i*4, false);
+    for (let i=16;i<64;i++) {
+      const x=w[i-15], y=w[i-2];
+      const s0=rotr(x,7)^rotr(x,18)^(x>>>3);
+      const s1=rotr(y,17)^rotr(y,19)^(y>>>10);
+      w[i]=(w[i-16]+s0+w[i-7]+s1)>>>0;
+    }
+    let a=h0,b=h1,c=h2,d=h3,e=h4,f=h5,g=h6,h=h7;
+    for (let i=0;i<64;i++) {
+      const S1=rotr(e,6)^rotr(e,11)^rotr(e,25);
+      const ch=(e&f)^((~e)&g);
+      const t1=(h+S1+ch+K[i]+w[i])>>>0;
+      const S0=rotr(a,2)^rotr(a,13)^rotr(a,22);
+      const maj=(a&b)^(a&c)^(b&c);
+      const t2=(S0+maj)>>>0;
+      h=g; g=f; f=e; e=(d+t1)>>>0; d=c; c=b; b=a; a=(t1+t2)>>>0;
+    }
+    h0=(h0+a)>>>0; h1=(h1+b)>>>0; h2=(h2+c)>>>0; h3=(h3+d)>>>0;
+    h4=(h4+e)>>>0; h5=(h5+f)>>>0; h6=(h6+g)>>>0; h7=(h7+h)>>>0;
+  }
+  return [h0,h1,h2,h3,h4,h5,h6,h7].map(v=>v.toString(16).padStart(8,"0")).join("");
+}
+
+const OPERATOR_ID = "phantomx-miner";
+const WORKER_ROLE = "poi_worker";
+const CAPACITY_BYTES = "1 MiB";
+const DECLARED_MBPS = 100;
+// Core expires a verified sample after 180 s. Refresh at 150 s so the pool
+// dashboard's PoI Power never falls back to "Not Available" between samples.
+const POOL_SPEEDTEST_INTERVAL_MS = 150000;
+// The pool rejects intervals under 50 ms. Pace both phases over 1.2 s so a fast
+// loopback link still produces a valid pool-counted observation window.
+const POOL_SPEEDTEST_PHASE_MS = 1200;
+const POOL_SPEEDTEST_DOWNLOAD_REQUESTS = 2;
+const POOL_SPEEDTEST_UPLOAD_CHUNKS = 64;
+const POOL_SPEEDTEST_UPLOAD_CHUNK_BYTES = 1024 * 1024;
+
+const $ = id => document.getElementById(id);
+const cfg = {
+  apiBase: "", poolDomain: "127.0.0.1:3000", workerName: "browser-worker-01",
+  payout: "", bwLimit: 0
+};
+const state = {
+  mode: "detecting", running: false, registered: false, workerId: "",
+  pendingUnits: 0, probes: 0, downloadKbps: 0, uploadKbps: 0, epoch: 0,
+  reportCounter: 0, bwSupported: true, measuredDown: 0, measuredUp: 0,
+  measuredDownOk: false, measuredUpOk: false, lastSubmit: 0, lastProbe: 0,
+  lastBw: 0, lastStatus: 0, avgRtt: 0, rttSum: 0, probeBytes: 0,
+  lastEvidence: "", lastPoolSpeed: 0, lastPoolSpeedStatus: "not_available",
+  poiPowerDisplay: "not_available", poiMeasurementStatus: "not_available",
+  poiMeasurementTs: null, currentEffort: {status: "not_available"},
+  lastPoolStatus: 0
+};
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const bytesOf = s => new TextEncoder().encode(s).length;
+
+function logLine(text, kind) {
+  const box = $("log");
+  const line = document.createElement("div");
+  if (kind) line.className = kind;
+  const stamp = new Date().toISOString().slice(11, 19);
+  line.textContent = "[" + stamp + "] " + text;
+  box.appendChild(line);
+  while (box.childElementCount > 250) box.removeChild(box.firstChild);
+  box.scrollTop = box.scrollHeight;
+}
+
+function saveCfg() {
+  cfg.apiBase = $("apiBase").value.trim().replace(/\/$/, "");
+  cfg.poolDomain = $("poolDomain").value.trim();
+  cfg.workerName = $("workerName").value.trim();
+  cfg.payout = $("payout").value.trim();
+  cfg.bwLimit = Math.max(0, Number($("bwLimit").value) || 0);
+  try { localStorage.setItem("phxBrowserWorker", JSON.stringify(cfg)); } catch (e) {}
+}
+
+function loadCfg() {
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem("phxBrowserWorker") || "{}"); } catch (e) {}
+  Object.assign(cfg, saved);
+  $("apiBase").value = cfg.apiBase || "";
+  $("poolDomain").value = cfg.poolDomain || "127.0.0.1:3000";
+  $("workerName").value = cfg.workerName || "browser-worker-01";
+  $("payout").value = cfg.payout || "";
+  $("bwLimit").value = cfg.bwLimit || 0;
+}
+
+function parseDomain(value) {
+  let raw = (value || "").toLowerCase().trim();
+  let tls = null;
+  if (raw.startsWith("https://")) { tls = true; raw = raw.slice(8); }
+  else if (raw.startsWith("http://")) { tls = false; raw = raw.slice(7); }
+  raw = raw.split("/")[0];
+  let host = raw, port = null;
+  if (raw.startsWith("[")) {
+    const end = raw.indexOf("]");
+    host = end > 0 ? raw.slice(1, end) : raw.slice(1);
+    const rest = end > 0 ? raw.slice(end + 1) : "";
+    if (rest.startsWith(":")) port = parseInt(rest.slice(1), 10);
+  } else if (raw.includes(":")) {
+    const parts = raw.split(":");
+    host = parts.slice(0, -1).join(":");
+    port = parseInt(parts[parts.length - 1], 10);
+  }
+  const loopback = ["localhost", "127.0.0.1", "::1"].includes(host);
+  if (tls === null) tls = !loopback;
+  if (!port || port < 1 || port > 65535) port = loopback ? 3000 : (tls ? 443 : 80);
+  return { host, port, tls, domain: host + ":" + port, valid: !!host };
+}
+
+async function apiFetch(path, method, body, timeoutMs) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs || 10000);
+  const opts = { method: method || "GET", signal: controller.signal,
+                 headers: { "Accept": "application/json" } };
+  if (body !== undefined && body !== null) {
+    opts.body = typeof body === "string" ? body : JSON.stringify(body);
+    opts.headers["Content-Type"] = "application/json";
+  }
+  try {
+    const res = await fetch(cfg.apiBase + path, opts);
+    const text = await res.text();
+    return { code: res.status, body: text, bytes: bytesOf(text) };
+  } catch (e) {
+    return { code: 0, body: "", bytes: 0, error: String(e && e.message || e) };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function pace(sentBytes, elapsedMs) {
+  if (!cfg.bwLimit || !sentBytes) return;
+  const minMs = (sentBytes * 8) / cfg.bwLimit;
+  if (minMs > elapsedMs) await sleep(minMs - elapsedMs);
+}
+
+function kbps(bytes, ms) {
+  if (!bytes || ms < 5) return 0;
+  return Math.floor((bytes * 8) / ms);
+}
+
+function cleanIdPart(value) {
+  return String(value || "").replace(/\//g, "_").replace(/\s/g, "_");
+}
+
+function localWorkerId() {
+  const ep = parseDomain(cfg.poolDomain);
+  return ep.domain + "/" + cleanIdPart(cfg.payout) + "." + cleanIdPart(cfg.workerName);
+}
+
+function epochNow() { return Math.floor(Date.now() / 1000 / 600); }
+
+function updateUI() {
+  $("statusVal").textContent = state.mode === "gateway"
+    ? (state.running ? "Mining" : "Paused")
+    : (state.running ? "Mining" : "Idle");
+  $("workerVal").textContent = state.workerId || "no worker id";
+  $("unitsVal").textContent = String(state.pendingUnits);
+  $("probesVal").textContent = state.probes + " probes";
+  $("downVal").textContent = String(state.downloadKbps);
+  $("upVal").textContent = String(state.uploadKbps);
+  const fresh = state.poiMeasurementStatus === "verified" &&
+                state.poiPowerDisplay && state.poiPowerDisplay !== "not_available";
+  $("poiPowerVal").textContent = fresh ? state.poiPowerDisplay : "Not Available";
+  $("poiPowerNote").textContent = fresh ? "verified pool-observed" :
+    "no fresh pool-observed sample";
+  const effort = state.currentEffort || {};
+  const effortPercent = Number(effort.current_percent);
+  const effortOk = effort.status === "ok" && Number.isFinite(effortPercent);
+  $("effortVal").textContent = effortOk ? effortPercent.toFixed(1) + "%" : "Not Available";
+  $("effortNote").textContent = effortOk
+    ? "finalized block " + (effort.last_block_height || "n/a")
+    : "finalized pool blocks only";
+  $("epochVal").textContent = "epoch " + state.epoch;
+  $("epochBar").style.width = ((Date.now() / 1000) % 600 / 600 * 100).toFixed(1) + "%";
+  $("startBtn").disabled = state.running;
+  $("stopBtn").disabled = !state.running;
+  const badge = $("modeBadge");
+  badge.textContent = state.mode === "gateway" ? "Gateway relay active" :
+                      state.mode === "direct" ? "Direct browser client" : "Detecting mode...";
+  badge.className = "badge " + (state.mode === "gateway" ? "live" :
+                                state.mode === "direct" ? "warn" : "");
+  const gatewayMode = state.mode === "gateway";
+  ["apiBase", "poolDomain", "workerName", "payout", "bwLimit"].forEach(id => {
+    $(id).disabled = gatewayMode;
+  });
+}
+
+async function registerWorker() {
+  const ep = parseDomain(cfg.poolDomain);
+  const payload = {
+    protocol_version: 2,
+    pool_domain: ep.domain,
+    worker_id: localWorkerId(),
+    operator_id: OPERATOR_ID,
+    role: WORKER_ROLE,
+    worker_name: cfg.workerName,
+    address: cfg.payout,
+    capacity_bytes: CAPACITY_BYTES,
+    declared_mbps: DECLARED_MBPS,
+    declared_capacity: "browser-worker",
+    client: "phantomx-browser-miner/1.0",
+    board: navigator.userAgentData ? "browser" : navigator.platform
+  };
+  logLine("registering worker on " + ep.domain, "");
+  const res = await apiFetch("/api/poi/register", "POST", JSON.stringify(payload));
+  logLine("register HTTP " + res.code, res.code >= 200 && res.code < 300 ? "ok" : "err");
+  let returned = "";
+  if (res.code >= 200 && res.code < 300) {
+    try {
+      const data = JSON.parse(res.body);
+      if (data.worker_id && String(data.worker_id).length >= 8) returned = String(data.worker_id);
+    } catch (e) {}
+  }
+  state.workerId = returned || localWorkerId();
+  state.registered = res.code >= 200 && res.code < 300;
+  if (!returned) logLine("no worker_id returned; using deterministic local id", "warn");
+  if (state.registered) logLine("worker_id=" + state.workerId, "ok");
+  if (res.error) logLine("network error: " + res.error + " (CORS?)", "err");
+  updateUI();
+}
+
+async function probeNetwork() {
+  const started = performance.now();
+  const res = await apiFetch("/api/poi/info", "GET");
+  const rtt = Math.floor(performance.now() - started);
+  if (res.code >= 200 && res.code < 300) {
+    state.probes += 1;
+    state.probeBytes += res.bytes;
+    state.rttSum += rtt;
+    state.avgRtt = Math.floor(state.rttSum / state.probes);
+    const down = kbps(res.bytes, rtt);
+    state.downloadKbps = state.measuredDownOk ? state.measuredDown : down;
+    state.pendingUnits = Math.min(state.pendingUnits + 1 + Math.min(Math.floor(res.bytes / 1024), 10), 1000);
+    logLine("probe OK rtt=" + rtt + "ms bytes=" + res.bytes + " down=" + down + " kbps", "ok");
+  } else {
+    logLine("probe failed HTTP " + res.code + (res.error ? " (" + res.error + ")" : ""), "err");
+  }
+  updateUI();
+}
+
+async function runBandwidthTest() {
+  if (!state.bwSupported) return;
+  const bytes = 2048;
+  let started = performance.now();
+  const dl = await apiFetch("/api/poi/bandwidth?bytes=" + bytes, "GET");
+  let elapsed = performance.now() - started;
+  const dlSpeed = kbps(dl.bytes, elapsed);
+  await pace(dl.bytes, elapsed);
+
+  const pad = Array.from({length: bytes}, (_, i) => String.fromCharCode(97 + i % 26)).join("");
+  const payload = JSON.stringify({
+    protocol_version: 2, worker_id: state.workerId, direction: "upload", payload: pad
+  });
+  started = performance.now();
+  const ul = await apiFetch("/api/poi/bandwidth", "POST", payload);
+  elapsed = performance.now() - started;
+  const ulSpeed = kbps(bytesOf(payload), elapsed);
+  await pace(bytesOf(payload), elapsed);
+
+  const dlOk = dl.code >= 200 && dl.code < 300;
+  const ulOk = ul.code >= 200 && ul.code < 300;
+  if ((dl.code === 404 || ul.code === 404 || dl.code === 501 || ul.code === 501) && !dlOk && !ulOk) {
+    state.bwSupported = false;
+    logLine("bandwidth endpoint unavailable; using informational estimates", "warn");
+    return;
+  }
+  if (dlOk) { state.measuredDown = dlSpeed; state.measuredDownOk = true; }
+  if (ulOk) { state.measuredUp = ulSpeed; state.measuredUpOk = true; }
+  if (dlOk || ulOk) {
+    state.downloadKbps = state.measuredDown;
+    state.uploadKbps = state.measuredUp;
+    logLine("speed: down=" + state.measuredDown + " kbps, up=" + state.measuredUp + " kbps", "ok");
+  } else {
+    logLine("speed test failed: GET " + dl.code + " POST " + ul.code, "err");
+  }
+  updateUI();
+}
+
+async function sha256Buffer(buffer) {
+  if (!globalThis.crypto || !crypto.subtle) throw new Error("Web Crypto is unavailable");
+  const digest = await crypto.subtle.digest("SHA-256", buffer);
+  return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function rawFetch(path, options, timeoutMs) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs || 120000);
+  try {
+    return await fetch(cfg.apiBase + path, { ...options, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function runPoolSpeedtest() {
+  if (!state.lastEvidence || !state.workerId) {
+    logLine("pool-observed speed test needs one accepted submit first", "warn");
+    return;
+  }
+  if (!globalThis.crypto || !crypto.subtle) {
+    logLine("pool-observed speed test needs Web Crypto (use HTTPS or localhost)", "warn");
+    return;
+  }
+  state.lastPoolSpeed = Date.now();
+  try {
+    const cfgRes = await apiFetch("/api/speedtest/config", "GET", null, 20000);
+    if (cfgRes.code >= 400) throw new Error("config HTTP " + cfgRes.code);
+    const sessionRes = await apiFetch("/api/speedtest/session", "POST", JSON.stringify({
+      protocol_version: 2, worker_id: state.workerId
+    }), 20000);
+    const session = JSON.parse(sessionRes.body || "{}");
+    if (sessionRes.code >= 300 || !session.ok || !session.session_id) {
+      throw new Error(session.error || "session HTTP " + sessionRes.code);
+    }
+    const sid = encodeURIComponent(session.session_id);
+    const chunks = Math.max(4, Math.min(16, Number(session.max_chunks) || 16));
+    const hashes = [];
+    const phaseMs = Math.max(100, POOL_SPEEDTEST_PHASE_MS);
+    const downloadCount = Math.max(1, POOL_SPEEDTEST_DOWNLOAD_REQUESTS);
+    const downloadStart = performance.now();
+    for (let i = 0; i < downloadCount; i++) {
+      if (i) {
+        const target = downloadStart + i * phaseMs / Math.max(1, downloadCount - 1);
+        await sleep(Math.max(0, target - performance.now()));
+      }
+      const res = await rawFetch("/api/speedtest/garbage?session=" + sid + "&ckSize=" + chunks,
+                                 { method: "GET" });
+      if (!res.ok) throw new Error("download HTTP " + res.status);
+      hashes.push(await sha256Buffer(await res.arrayBuffer()));
+    }
+    const proof = await sha256Buffer(new TextEncoder().encode(hashes.join("")));
+
+    // The pool counts discarded request bodies on its own socket. Spread fixed
+    // 1 MiB posts across the same observation window; one 64 MiB POST on
+    // loopback can finish below the pool's 50 ms minimum and be rejected.
+    const upload = new Uint8Array(POOL_SPEEDTEST_UPLOAD_CHUNK_BYTES);
+    for (let i = 0; i < upload.length; i++) upload[i] = i % 251;
+    const uploadCount = Math.max(1, POOL_SPEEDTEST_UPLOAD_CHUNKS);
+    const uploadStart = performance.now();
+    for (let i = 0; i < uploadCount; i++) {
+      if (i) {
+        const target = uploadStart + i * phaseMs / Math.max(1, uploadCount - 1);
+        await sleep(Math.max(0, target - performance.now()));
+      }
+      const uploadRes = await rawFetch("/api/speedtest/empty?session=" + sid, {
+        method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: upload
+      });
+      if (!uploadRes.ok) throw new Error("upload HTTP " + uploadRes.status);
+    }
+
+    for (let i = 0; i < 5; i++) {
+      const pingRes = await apiFetch("/api/speedtest/ping?session=" + sid, "GET", null, 20000);
+      const ping = JSON.parse(pingRes.body || "{}");
+      if (pingRes.code >= 300 || !ping.ping_token) break;
+      await apiFetch("/api/speedtest/ping?session=" + sid, "POST", JSON.stringify({
+        protocol_version: 2, ping_token: ping.ping_token
+      }), 20000);
+      await sleep(20);
+    }
+
+    const finishRes = await apiFetch("/api/speedtest/finish", "POST", JSON.stringify({
+      protocol_version: 2,
+      session_id: session.session_id,
+      worker_id: state.workerId,
+      download_proof: proof,
+      evidence_hash_hex: state.lastEvidence
+    }), 120000);
+    const result = JSON.parse(finishRes.body || "{}");
+    if (finishRes.code >= 300 || !result.ok) {
+      throw new Error(result.error || "finish HTTP " + finishRes.code);
+    }
+    state.lastPoolSpeedStatus = result.attestation_status || "measured";
+    logLine("pool-observed: down=" + result.measured_download_mbps +
+            " Mbps up=" + result.measured_upload_mbps + " Mbps attestation=" +
+            state.lastPoolSpeedStatus, "ok");
+  } catch (e) {
+    state.lastPoolSpeedStatus = "failed";
+    logLine("pool-observed speed test failed: " + (e && e.message || e), "err");
+  }
+  updateUI();
+}
+
+async function submitWork() {
+  if (!state.pendingUnits) { logLine("no units to submit yet", "warn"); return; }
+  const epoch = epochNow();
+  state.reportCounter += 1;
+  const nonce = Date.now() + "." + Math.floor(performance.now() * 1000) + "." + state.reportCounter;
+  const digestInput = [
+    "PHX/poi/worker-report/v1", state.workerId, epoch, state.pendingUnits,
+    state.probes, state.probeBytes, state.avgRtt,
+    state.measuredDownOk ? state.measuredDown : state.downloadKbps,
+    state.measuredUpOk ? state.measuredUp : state.uploadKbps, nonce
+  ].join("|");
+  const payload = {
+    protocol_version: 2,
+    worker_id: state.workerId,
+    epoch: epoch,
+    units: state.pendingUnits,
+    evidence_hash_hex: sha256Hex(digestInput),
+    meta: {
+      probes: state.probes,
+      bytes: state.probeBytes,
+      rtt_ms: state.avgRtt,
+      download_kbps: state.measuredDownOk ? state.measuredDown : state.downloadKbps,
+      upload_kbps: state.measuredUpOk ? state.measuredUp : state.uploadKbps,
+      platform: "Browser"
+    }
+  };
+  const body = JSON.stringify(payload);
+  const started = performance.now();
+  const res = await apiFetch("/api/poi/submit", "POST", body);
+  const elapsed = performance.now() - started;
+  logLine("submit HTTP " + res.code, res.code >= 200 && res.code < 300 ? "ok" : "err");
+  if (res.code >= 200 && res.code < 300) {
+    state.uploadKbps = state.measuredUpOk ? state.measuredUp : kbps(bytesOf(body), elapsed);
+    try {
+      const result = JSON.parse(res.body);
+      if (result.evidence_hash_hex) state.lastEvidence = result.evidence_hash_hex;
+    } catch (e) {}
+    state.pendingUnits = 0;
+    state.probes = 0;
+    state.probeBytes = 0;
+    state.avgRtt = 0;
+    state.rttSum = 0;
+    state.lastSubmit = Date.now();
+  } else if ([401,404,409].includes(res.code)) {
+    state.registered = false;
+    logLine("worker no longer accepted; re-registering", "warn");
+  }
+  updateUI();
+}
+
+async function refreshStatus() {
+  const res = await apiFetch("/api/poi/worker?worker_id=" + encodeURIComponent(state.workerId), "GET");
+  if (res.code !== 200) { logLine("status HTTP " + res.code, "err"); return; }
+  try {
+    const d = JSON.parse(res.body);
+    logLine("status: units=" + (d.share_units||0) + " estimated_atoms=" +
+            (d.estimated_reward_atoms||0) + " paid_atoms=" + (d.paid_atoms||0), "ok");
+  } catch (e) { logLine("status: invalid JSON", "err"); }
+}
+
+async function refreshPoolHonestyFields() {
+  try {
+    const res = await apiFetch("/api/status", "GET");
+    if (res.code !== 200) return;
+    const d = JSON.parse(res.body);
+    state.poiPowerDisplay = d.poi_power_display || "not_available";
+    state.poiMeasurementStatus = d.poi_measurement_status || "not_available";
+    state.poiMeasurementTs = d.poi_measurement_ts || null;
+    state.currentEffort = d.effort || {status: "not_available"};
+  } catch (e) {
+    // Direct mode may be blocked by CORS. Keep the honest unavailable state.
+  }
+  updateUI();
+}
+
+let loopTimer = null;
+function startDirectLoop() {
+  if (state.running) return;
+  saveCfg();
+  state.running = true;
+  state.epoch = epochNow();
+  logLine("starting direct browser worker", "ok");
+  (async () => {
+    await registerWorker();
+    while (state.running) {
+      const t = Date.now();
+      if (!state.registered) { await registerWorker(); await sleep(5000); continue; }
+      if (t - state.lastProbe >= 10000) { state.lastProbe = t; await probeNetwork(); }
+      if (state.bwSupported && t - state.lastBw >= 60000) { state.lastBw = t; await runBandwidthTest(); }
+      if (t - state.lastSubmit >= 60000) { state.lastSubmit = t; await submitWork(); }
+      if (state.lastEvidence && t - state.lastPoolSpeed >= POOL_SPEEDTEST_INTERVAL_MS) await runPoolSpeedtest();
+      if (t - state.lastStatus >= 60000) { state.lastStatus = t; await refreshStatus(); }
+      if (t - state.lastPoolStatus >= 60000) {
+        state.lastPoolStatus = t;
+        await refreshPoolHonestyFields();
+      }
+      state.epoch = epochNow();
+      updateUI();
+      await sleep(1000);
+    }
+    logLine("worker stopped", "warn");
+  })();
+  updateUI();
+}
+
+async function detectMode() {
+  state.mode = "direct";
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 1500);
+  try {
+    const res = await fetch("/api/gateway/status", { signal: controller.signal });
+    if (res.ok) {
+      const data = await res.json();
+      if (data.mode === "gateway") {
+        state.mode = "gateway";
+        logLine("gateway detected; dashboard will mirror the router/NAS worker", "ok");
+      }
+    }
+  } catch (e) {}
+  finally { clearTimeout(timer); }
+  updateUI();
+  if (state.mode === "gateway") pollGateway();
+  else refreshPoolHonestyFields();
+}
+
+async function pollGateway() {
+  while (state.mode === "gateway") {
+    try {
+      const res = await fetch("/api/gateway/status");
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const d = await res.json();
+      state.running = !!d.running;
+      state.registered = !!d.registered;
+      state.workerId = d.worker_id || "";
+      state.pendingUnits = d.pending_units || 0;
+      state.probes = d.probe_count || 0;
+      state.downloadKbps = d.download_kbps || 0;
+      state.uploadKbps = d.upload_kbps || 0;
+      state.poiPowerDisplay = d.poi_power_display || "not_available";
+      state.poiMeasurementStatus = d.poi_measurement_status || "not_available";
+      state.poiMeasurementTs = d.poi_measurement_ts || null;
+      state.currentEffort = d.current_effort || {status: "not_available"};
+      state.epoch = d.epoch || 0;
+      const logs = d.logs || [];
+      const box = $("log");
+      const known = box.dataset.count || "0";
+      if (logs.length < Number(known)) {
+        box.innerHTML = "";
+        box.dataset.count = "0";
+      }
+      logs.forEach((line, i) => {
+        if (i >= Number(box.dataset.count || 0)) {
+          const el = document.createElement("div");
+          el.textContent = line;
+          if (line.includes(" HTTP 2")) el.className = "ok";
+          else if (line.includes("warn") || line.includes("failed")) el.className = "warn";
+          else if (line.includes(" HTTP 0") || line.includes("fatal")) el.className = "err";
+          box.appendChild(el);
+        }
+      });
+      box.dataset.count = String(logs.length);
+      box.scrollTop = box.scrollHeight;
+      updateUI();
+    } catch (e) {
+      logLine("gateway status error: " + e.message, "err");
+      state.mode = "direct";
+      updateUI();
+      return;
+    }
+    await sleep(1000);
+  }
+}
+
+async function gatewayAction(name) {
+  const res = await fetch("/api/gateway/" + name, { method: "POST" });
+  const data = await res.json().catch(() => ({}));
+  logLine("gateway " + name + ": HTTP " + res.status + (data.message ? " " + data.message : ""), "ok");
+}
+
+$("startBtn").addEventListener("click", () => {
+  if (state.mode === "gateway") gatewayAction("start");
+  else startDirectLoop();
+});
+$("stopBtn").addEventListener("click", () => {
+  if (state.mode === "gateway") { gatewayAction("stop"); state.running = false; updateUI(); }
+  else { state.running = false; updateUI(); }
+});
+$("probeBtn").addEventListener("click", () => {
+  if (state.mode === "gateway") gatewayAction("probe");
+  else if (state.registered) probeNetwork();
+  else logLine("register first", "warn");
+});
+$("speedBtn").addEventListener("click", () => {
+  if (state.mode === "gateway") gatewayAction("speedtest");
+  else if (!state.registered) logLine("register first", "warn");
+  else if (state.lastEvidence) runPoolSpeedtest();
+  else runBandwidthTest();
+});
+$("clearBtn").addEventListener("click", () => { $("log").innerHTML = ""; $("log").dataset.count = "0"; });
+["apiBase","poolDomain","workerName","payout","bwLimit"].forEach(id =>
+  $(id).addEventListener("change", saveCfg));
+
+loadCfg();
+logLine("dashboard ready. Pool: " + cfg.poolDomain, "");
+detectMode();
+setInterval(() => { state.epoch = epochNow(); updateUI(); }, 1000);
+</script>
+</body>
+</html>
